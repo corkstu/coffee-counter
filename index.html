@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee counter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F0E8;
+    --surface: #EDE8DE;
+    --surface2: #E2DDD3;
+    --ink: #1C1814;
+    --ink2: #6B6560;
+    --ink3: #9B9590;
+    --accent: #8B3A2A;
+    --accent-light: #C4604A;
+    --border: rgba(28,24,20,0.12);
+    --error: #A32D2D;
+  }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    font-size: 0.75rem;
+    color: var(--ink3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── Setup screen ── */
+  #setup-screen {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+  }
+
+  .setup-card h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    font-weight: 400;
+    margin-bottom: 0.5rem;
+  }
+
+  .setup-card p {
+    font-size: 0.78rem;
+    color: var(--ink2);
+    line-height: 1.6;
+    margin-bottom: 1.25rem;
+  }
+
+  .field-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .field-input {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--ink);
+    margin-bottom: 1rem;
+    outline: none;
+  }
+
+  .field-input:focus { border-color: var(--accent); }
+
+  .setup-btn {
+    width: 100%;
+    padding: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .setup-btn:hover { background: var(--accent-light); }
+  .setup-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .error-msg {
+    font-size: 0.75rem;
+    color: var(--error);
+    margin-top: 0.75rem;
+    display: none;
+  }
+
+  /* ── Main app ── */
+  #app-screen { display: none; width: 100%; max-width: 400px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+  }
+
+  .stat {
+    background: var(--surface);
+    padding: 1.25rem 1rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.5rem;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink3);
+  }
+
+  .btn-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 3rem;
+  }
+
+  .add-btn {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    position: relative;
+  }
+
+  .add-btn::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.2);
+    pointer-events: none;
+  }
+
+  .add-btn:hover { background: var(--accent-light); }
+  .add-btn:active { transform: scale(0.96); }
+  .add-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .secondary-btns { display: flex; gap: 0.75rem; }
+
+  .sec-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink2);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+
+  .sec-btn:hover { background: var(--surface2); }
+
+  .sync-status {
+    font-size: 0.68rem;
+    color: var(--ink3);
+    letter-spacing: 0.04em;
+    min-height: 1rem;
+    text-align: center;
+  }
+
+  .sync-status.syncing { color: var(--accent); }
+  .sync-status.error { color: var(--error); }
+
+  .log-wrap { width: 100%; }
+
+  .log-heading {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink3);
+    margin-bottom: 0.75rem;
+    padding-left: 2px;
+  }
+
+  .log {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .log-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+
+  .log-item:last-child { border-bottom: none; }
+  .log-num { color: var(--ink3); margin-right: 0.75rem; }
+  .log-time { color: var(--ink3); font-size: 0.72rem; }
+  .empty { padding: 2rem; text-align: center; color: var(--ink3); font-size: 0.8rem; }
+
+  .reset-link {
+    margin-top: 2rem;
+    font-size: 0.68rem;
+    color: var(--ink3);
+    text-align: center;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  @keyframes flash { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .flash { animation: flash 0.3s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Coffee counter</h1>
+  <p class="subtitle">Your daily brew log</p>
+</header>
+
+<!-- Setup screen -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <h2>First-time setup</h2>
+    <p>Enter your GitHub credentials below. These are stored only in this browser and never sent anywhere except GitHub's API.</p>
+
+    <label class="field-label">Personal access token (gist scope)</label>
+    <input class="field-input" type="password" id="token-input" placeholder="ghp_..." autocomplete="off" />
+
+    <label class="field-label">Gist ID</label>
+    <input class="field-input" type="text" id="gist-input" placeholder="4c402885..." autocomplete="off" />
+
+    <button class="setup-btn" id="setup-btn" onclick="saveSetup()">Save and connect</button>
+    <p class="error-msg" id="setup-error"></p>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="app-screen">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="today-val">0</div><div class="stat-label">Today</div></div>
+    <div class="stat"><div class="stat-val" id="week-val">0</div><div class="stat-label">This week</div></div>
+    <div class="stat"><div class="stat-val" id="total-val">0</div><div class="stat-label">All time</div></div>
+  </div>
+
+  <div class="btn-wrap">
+    <button class="add-btn" id="add-btn" onclick="addCoffee()">+ Coffee</button>
+    <div class="secondary-btns">
+      <button class="sec-btn" onclick="undoLast()">Undo last</button>
+      <button class="sec-btn" onclick="clearAll()">Clear all</button>
+    </div>
+    <div class="sync-status" id="sync-status"></div>
+  </div>
+
+  <div class="log-wrap">
+    <p class="log-heading">History</p>
+    <div class="log" id="log"></div>
+  </div>
+
+  <p class="reset-link" onclick="resetSetup()">Reset credentials</p>
+</div>
+
+<script>
+  const STORAGE_KEY = 'coffee_counter_creds';
+  const GIST_FILE  = 'coffees.json';
+
+  let token = '';
+  let gistId = '';
+  let entries = [];
+  let syncing = false;
+
+  function todayStr() { return new Date().toDateString(); }
+  function weekStart() { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-d.getDay()); return d; }
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const isToday = d.toDateString() === todayStr();
+    if (isToday) return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    return d.toLocaleDateString([], {day:'numeric', month:'short'}) + ' ' +
+           d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  }
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById('sync-status');
+    el.textContent = msg;
+    el.className = 'sync-status' + (cls ? ' ' + cls : '');
+  }
+
+  function render() {
+    document.getElementById('today-val').textContent = entries.filter(e => new Date(e).toDateString() === todayStr()).length;
+    document.getElementById('week-val').textContent  = entries.filter(e => new Date(e) >= weekStart()).length;
+    document.getElementById('total-val').textContent = entries.length;
+
+    const log = document.getElementById('log');
+    if (!entries.length) { log.innerHTML = '<div class="empty">No coffees logged yet.</div>'; return; }
+    log.innerHTML = [...entries].reverse().map((ts, i) => {
+      const num = entries.length - i;
+      return `<div class="log-item"><span><span class="log-num">#${num}</span>Coffee</span><span class="log-time">${fmtTime(ts)}</span></div>`;
+    }).join('');
+  }
+
+  async function fetchGist() {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' }
+    });
+    if (!res.ok) throw new Error('Could not reach gist (' + res.status + ')');
+    const data = await res.json();
+    const file = data.files[GIST_FILE];
+    if (!file) return [];
+    return JSON.parse(file.content || '[]');
+  }
+
+  async function pushGist() {
+    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+      method: 'PATCH',
+      headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(entries) } } })
+    });
+    if (!res.ok) throw new Error('Could not save to gist (' + res.status + ')');
+  }
+
+  async function addCoffee() {
+    if (syncing) return;
+    entries.push(Date.now());
+    render();
+    await sync();
+    const btn = document.getElementById('add-btn');
+    btn.textContent = 'Logged!';
+    btn.classList.add('flash');
+    setTimeout(() => { btn.textContent = '+ Coffee'; btn.classList.remove('flash'); }, 700);
+  }
+
+  async function undoLast() {
+    if (!entries.length || syncing) return;
+    entries.pop(); render(); await sync();
+  }
+
+  async function clearAll() {
+    if (!entries.length || syncing) return;
+    if (confirm('Clear all coffee history?')) { entries = []; render(); await sync(); }
+  }
+
+  async function sync() {
+    syncing = true;
+    setStatus('Saving...', 'syncing');
+    document.getElementById('add-btn').disabled = true;
+    try {
+      await pushGist();
+      setStatus('Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}));
+    } catch(e) {
+      setStatus('Save failed — check connection', 'error');
+    }
+    document.getElementById('add-btn').disabled = false;
+    syncing = false;
+  }
+
+  async function loadAndShow() {
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    setStatus('Loading...', 'syncing');
+    try {
+      entries = await fetchGist();
+      setStatus('');
+    } catch(e) {
+      setStatus('Could not load data — check credentials', 'error');
+    }
+    render();
+  }
+
+  async function saveSetup() {
+    const t = document.getElementById('token-input').value.trim();
+    const g = document.getElementById('gist-input').value.trim();
+    const errEl = document.getElementById('setup-error');
+    const btn = document.getElementById('setup-btn');
+
+    if (!t || !g) { errEl.textContent = 'Both fields are required.'; errEl.style.display = 'block'; return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Connecting...';
+    errEl.style.display = 'none';
+
+    token = t; gistId = g;
+
+    try {
+      entries = await fetchGist();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ token, gistId }));
+      await loadAndShow();
+    } catch(e) {
+      errEl.textContent = 'Could not connect — double-check your token and gist ID.';
+      errEl.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = 'Save and connect';
+    }
+  }
+
+  function resetSetup() {
+    if (confirm('Remove saved credentials and start over?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  }
+
+  (async function init() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const creds = JSON.parse(saved);
+        token = creds.token; gistId = creds.gistId;
+        await loadAndShow();
+      } catch(e) {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
+  })();
+</script>
+</body>
+</html>
